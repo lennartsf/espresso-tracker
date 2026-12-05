@@ -255,7 +255,12 @@ eine unlesbare Mischung. Inline-Skript in `index.html` stempelt vor dem ersten P
 | updated_at | timestamptz |
 
 > ✅ Migration `docs/migrations/2026-08-28-dashboard-layout.sql` ausgeführt.
-> ⚠️ Migration `docs/migrations/2026-09-03-nav-layout.sql` (`nav_layout`) — **noch auszuführen.**
+> ⚠️ Migration `docs/migrations/2026-09-03-nav-layout.sql` (`nav_layout`) — **noch auszuführen**
+> (am 2026-12-05 in der DB nachgesehen: Spalte fehlt). Folge war eine LEERE Seitenleiste
+> nach ~7 s: die Abfrage scheiterte, und `placeholderData` deckt nur das Laden ab, nicht
+> den Fehler. Seitdem liefert `useNavLayout` bei jedem Fehlschlag den Standard
+> (`navLayoutFallback.test.tsx`). **Regel: die Navigation darf von keinem Fetch abhängen,
+> um überhaupt zu erscheinen.** Bis zur Migration lässt sich die Reihenfolge aber nicht speichern.
 > Registry + IDs in `src/utils/dashboardWidgets.ts` (Dashboard) und `src/utils/navItems.ts`
 > (Navigation). **IDs nie umbenennen** — sie stehen in der DB auf allen Geräten.
 > `reconcileLayout`/`reconcileNav` fangen fremde, fehlende und doppelte IDs ab.

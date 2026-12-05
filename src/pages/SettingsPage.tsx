@@ -15,7 +15,7 @@ const OPTIONS: { value: ThemePreference; label: string; hint: string; Icon: type
 export function SettingsPage() {
   const { preference, theme, setPreference } = useTheme()
 
-  const { data: navLayout = [] } = useNavLayout()
+  const { data: navLayout } = useNavLayout()
   const saveNav = useSaveNavLayout()
 
   return (
