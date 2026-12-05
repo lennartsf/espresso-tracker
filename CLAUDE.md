@@ -251,16 +251,16 @@ eine unlesbare Mischung. Inline-Skript in `index.html` stempelt vor dem ersten P
 |--------|-----|
 | user_id | uuid PK → auth.users ON DELETE CASCADE |
 | layout | jsonb (`[{id, visible}]`, Reihenfolge = Anzeigereihenfolge) |
-| nav_layout | jsonb (dasselbe Format, für die Navigation) | ⚠ Migration 2026-09-03 |
+| nav_layout | jsonb (dasselbe Format, für die Navigation) |
 | updated_at | timestamptz |
 
 > ✅ Migration `docs/migrations/2026-08-28-dashboard-layout.sql` ausgeführt.
-> ⚠️ Migration `docs/migrations/2026-09-03-nav-layout.sql` (`nav_layout`) — **noch auszuführen**
-> (am 2026-12-05 in der DB nachgesehen: Spalte fehlt). Folge war eine LEERE Seitenleiste
+> ✅ Migration `docs/migrations/2026-09-03-nav-layout.sql` (`nav_layout`) — **ausgeführt 2026-12-05.**
+> Vorher fehlte die Spalte drei Monate lang. Folge war eine LEERE Seitenleiste
 > nach ~7 s: die Abfrage scheiterte, und `placeholderData` deckt nur das Laden ab, nicht
 > den Fehler. Seitdem liefert `useNavLayout` bei jedem Fehlschlag den Standard
 > (`navLayoutFallback.test.tsx`). **Regel: die Navigation darf von keinem Fetch abhängen,
-> um überhaupt zu erscheinen.** Bis zur Migration lässt sich die Reihenfolge aber nicht speichern.
+> um überhaupt zu erscheinen.**
 > Registry + IDs in `src/utils/dashboardWidgets.ts` (Dashboard) und `src/utils/navItems.ts`
 > (Navigation). **IDs nie umbenennen** — sie stehen in der DB auf allen Geräten.
 > `reconcileLayout`/`reconcileNav` fangen fremde, fehlende und doppelte IDs ab.
@@ -278,14 +278,14 @@ eine unlesbare Mischung. Inline-Skript in `index.html` stempelt vor dem ersten P
 | name | text |
 | dose_g, yield_g, temp_c | real |
 | time_s | int4 |
-| grinder_id | uuid FK → grinders ON DELETE SET NULL | ⚠ Migration 2026-09-01 |
-| grind_setting | real | ⚠ Migration 2026-09-01 |
+| grinder_id | uuid FK → grinders ON DELETE SET NULL |
+| grind_setting | real |
 | grind_hint | text (jetzt allgemeines Notizfeld, UI-Label „Notes") |
 | is_default | boolean |
 | matches_roaster | boolean (bei jedem Schreiben neu berechnet) |
 | created_at | timestamptz |
 
-> ⚠️ Migration `docs/migrations/2026-09-01-recipe-grinder.sql` — **noch auszuführen.**
+> ✅ Migration `docs/migrations/2026-09-01-recipe-grinder.sql` ausgeführt (in der DB geprüft 2026-12-05).
 > `grind_hint` wird NICHT gedroppt und NICHT migriert: aus „2.5 on the Niche" ließe sich
 > zwar eine Zahl ziehen, aber welche Mühle gemeint ist, weiß nur der Nutzer.
 > `grind_setting` ohne `grinder_id` ist bedeutungslos — Mahlgradskalen sind zwischen
@@ -433,7 +433,8 @@ vorher endete der Tab dann in „add a time to the recipe". Ein Rezept füllt da
 Feld nur vor.
 
 ## Backlog (aktuell) — `docs/BACKLOG.md`
-**Verbindliche Quelle für alle offenen Aufgaben: `docs/BACKLOG.md`** (Stand 2026-08-25).
+**Verbindliche Quelle für alle offenen Aufgaben: `docs/BACKLOG.md`** (abgeglichen 2026-12-05 —
+der Abschnitt „Aktueller Stand" ganz oben ist die Wahrheit, die Pakete darunter die Herleitung).
 Dort sind die Wünsche zu Paketen A–H gebündelt (Aufwand, Abhängigkeiten, Reihenfolge):
 A Dial-in Quick Wins · B Rezepte pro Bohne · C Design Light/Dark + Website ·
 D Röstgrad-Feinskala + Bohnen-Visual · E Dial-in-Algorithmus · F Bluetooth-Waage ·

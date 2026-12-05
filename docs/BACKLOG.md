@@ -1,4 +1,4 @@
-# Espresso Tracker — Backlog (Stand 2026-08-25)
+# Espresso Tracker — Backlog (angelegt 2026-08-25, abgeglichen 2026-12-05)
 
 > Aufnahme der Wünsche aus der User-Runde vom 2026-08-25, gebündelt zu Paketen.
 > Sortierung = Themenbereich + Aufwand, nicht zwingend Reihenfolge der Umsetzung.
@@ -6,6 +6,44 @@
 >
 > Aufwands-Skala: **XS** ≈ < 1 h · **S** ≈ halber Tag · **M** ≈ 1–2 Tage ·
 > **L** ≈ 3–5 Tage · **XL** ≈ > 1 Woche (jeweils fokussierte Arbeitszeit, inkl. Tests).
+
+---
+
+## Aktueller Stand (2026-12-05) — hier zuerst lesen
+
+> Abgeglichen gegen Datenbank und Code, nicht gegen die Notizen darunter. Mehrere
+> Abschnitte trugen noch „Migration offen", obwohl die Spalten längst existierten.
+> **Diese Liste ist die Wahrheit; die Pakete darunter sind die Herleitung.**
+
+**Erledigt:** Pakete A, B, C (C1–C4), D, E (inkl. E2) und die Durchgänge
+2026-09-01 und 2026-09-03. **Alle Migrationen sind ausgeführt** — zuletzt
+`2026-09-03-nav-layout.sql` am 2026-12-05 (in der DB und über die REST-API geprüft).
+
+### Offen — braucht den User
+| # | Punkt | Aufwand |
+|---|-------|---------|
+| 1 | **Hero-Video liefern:** `public/hero.mp4` (+ optional `hero.webm`). 4:5 hochkant, 6–10 s, ohne Ton, < ~3 MB. Bis dahin bleibt das Standbild. | — |
+| 2 | **Esri-Kacheln der Röster-Karte am Gerät prüfen.** Aus der Entwicklungsumgebung nicht verifizierbar (Proxy sperrt Kachel-Hosts). Ersatz wäre eine Zeile (`TILES` in `RoasterMap.tsx`). | — |
+| 3 | *Optional:* alte `grind_hint`-Texte („2.5 on the Niche") von Hand in Mühle + Mahlgrad übertragen. Bewusst kein Automatismus. | — |
+| 4 | **Frage zu G:** Android als Testballon (25 $ einmalig) — ja oder nein? | — |
+
+### Offen — technisch
+| # | Punkt | Aufwand |
+|---|-------|---------|
+| 1 | **Auth-Rest — sicherheitsrelevant, weil Signups offen und „Confirm email" aus sind:** Passwort-Reset, E-Mail-Bestätigung, Storage-RLS + per-User-Pfade. Nichts davon gebaut (2026-12-05 im Code geprüft). Die aktuellen Storage-Policies sind **nicht** geprüft — vor dem Bau als Erstes ansehen. | M |
+| 2 | Geteilter Katalog-Split (Röster/Kaffees für alle Nutzer) | L |
+| 3 | `components/dashboard/CorrelationScatter.tsx` löschen — toter Code seit dem Dashboard-Redesign, nur der eigene Test hängt dran. | XS |
+| 4 | Röster-Karte: Marker-Clustering (`react-leaflet-cluster`). Bei der heutigen Zahl an Röstereien kein echtes Problem. | S |
+
+### Zurückgestellt (User 2026-09-01)
+- **F — Bluetooth-Waage:** Logik + Auto-Stopp gebaut und getestet; UI fehlt, Bookoo-UUIDs
+  am Gerät unverifiziert. Auf dem iPhone erst mit G nutzbar.
+- **G — Native Apps:** wegen 99 $/Jahr für Apple. Siehe Frage 4 oben.
+
+### Ideen, nicht beauftragt
+- Dial-in Stufe 3: Bohnenalter (`roast_dates`), Dosis-Schwankung, Puck-Prep als
+  Störgrößen; Yield-Zusammenhang „dunkel ⇒ eher 1:2" (gleiches Muster wie E2).
+- Dunkler Schein als Ersatz für die Glows in Light (C1b, Entscheidung b).
 
 ---
 
@@ -48,7 +86,7 @@ Textarea; stattdessen läuft der Inhalt über das allgemeine `notes`-Feld des Ka
 ---
 
 ## Paket B — Rezepte pro Bohne + Ziel-Anzeige *(Task 5)* — ✅ **ERLEDIGT (2026-08-29)**
-*(Migration `docs/migrations/2026-08-29-coffee-recipes.sql` noch auszuführen)*
+*(Migration `docs/migrations/2026-08-29-coffee-recipes.sql` ausgeführt — Tabelle in der DB, geprüft 2026-12-05)*
 
 > Tabelle `coffee_recipes`, Hook, Rezeptliste in der Kaffee-Detailseite,
 > Rezept-Picker + Ziel-Ghosts in NewShot. 264 Tests grün.
@@ -68,9 +106,8 @@ Textarea; stattdessen läuft der Inhalt über das allgemeine `notes`-Feld des Ka
 > (`withRoasterFlag` im Hook), nicht vom Aufrufer übernommen. Sonst lügt das Badge
 > „= Röster", sobald jemand nach dem Markieren die Dosis ändert.
 >
-> **Noch offen:** „Diesen Shot als Rezept speichern" (Button in `ShotDetail`) ist
-> nicht gebaut — das Datenmodell trägt es, es ist ein Insert aus den Shot-Werten.
-> Kein Blocker.
+> ~~**Noch offen:** „Diesen Shot als Rezept speichern"~~ — ✅ **gebaut im Durchgang
+> 2026-09-01** (`components/SaveShotAsRecipe.tsx`, eingebunden in `ShotDetail`).
 
 Mehrere benannte Rezepte pro Kaffee statt der heutigen *einen* Röster-Empfehlung
 (`coffees.rec_*`). Bei „Rezept übernehmen" werden Dose/Zeit/Yield **nicht** in die
@@ -106,7 +143,7 @@ die alle `rec_*` in die neue Tabelle migrieren und die Spalten droppen wollte.)
   `writeQueue` (nur Creates), also online-only wie Edits heute.
 - Hängt zusammen mit **A2** (wo lebt die Grind Note?) und **A1** (Prefill-Regeln).
 
-**⚠ Konflikt A1 ↔ B — beim Bauen von A1 gefunden, noch zu entscheiden.**
+**Konflikt A1 ↔ B — ✅ gelöst (siehe Kasten oben am Paket: A1 gewinnt beim Prefill).**
 Beide wollen den Mahlgrad vorbelegen: A1 füllt aus dem letzten Shot dieser Bohne
 (live seit 2026-08-27), ein B-Rezept bringt `grind_hint` mit.
 **Vorschlag: A1 gewinnt beim Prefill**, der Rezept-Grind erscheint nur als Ziel-Ghost
@@ -114,7 +151,7 @@ daneben. Begründung: ein an deiner Mühle gemessener Wert schlägt eine Röster
 die eine fremde Mühle meint. Umgekehrt wäre der Vorschlag bei jeder zweiten Bohne
 falsch und müsste von Hand korrigiert werden.
 
-**Offen für B:** „Diesen Shot als Rezept speichern" — Button in `ShotDetail`, der aus
+**Offen für B (✅ inzwischen gebaut, s. o.):** „Diesen Shot als Rezept speichern" — Button in `ShotDetail`, der aus
 einem guten Shot ein benanntes Rezept macht? Billig, wenn von Anfang an mitgeplant
 (Rezept-Insert aus den Shot-Werten); nachträglich teurer, weil dann Rezept-Herkunft
 und Namensvergabe nachgerüstet werden müssen.
@@ -315,20 +352,18 @@ braucht er einen eigenen Endpunkt, sonst ist die Differenz zu groß.
 **In Light ist der 1px-Rand Pflicht**, nicht optional: die Flächenkontraste sind
 niedriger, der Schatten allein trägt die Kartenkante nicht.
 
-#### Noch offen in C1
-`ratingHex` (10 Stufen für dunklen Grund gewählt — die hellen Gelbtöne der Mitte
-brauchen auf Weiß eine eigene Prüfung), `intensityFill`/`intensityBadge` (Creme-Alpha
-auf Dunkel → muss in Light zu dunklem Alpha invertieren), Leaflet-Tiles
-(`dark_all` ↔ helles Set), die vier Animations-SVGs.
+#### ~~Noch offen in C1~~ — ✅ mit C1b erledigt
+`ratingHex` (eine Rampe im Luminanz-Fenster), `intensityFill`/`intensityBadge`
+(theme-explizit) und die Leaflet-Tiles sind in C1b umgesetzt. Die vier
+Animations-SVGs blieben bewusst draußen (eigene Kunst); Animate steht seit
+2026-09-01 ohnehin nicht mehr in der Navigation.
 
-### C3 · Anpassbares Dashboard  — ✅ **ERLEDIGT (2026-08-28)** *(Migration offen)*
+### C3 · Anpassbares Dashboard  — ✅ **ERLEDIGT (2026-08-28)**
 > Widget-Registry (`src/utils/dashboardWidgets.ts`), Hook mit Sync
 > (`useDashboardLayout`), Bearbeitungsliste (`components/dashboard/LayoutEditor.tsx`),
 > Zahnrad im Dashboard-Header. 247 Tests grün.
 >
-> **Migration `docs/migrations/2026-08-28-dashboard-layout.sql` noch auszuführen.**
-> Bis dahin zeigt das Dashboard die Standardreihenfolge und das Speichern schlägt
-> fehl (die optimistische Änderung wird zurückgerollt) — nichts geht kaputt.
+> Migration `docs/migrations/2026-08-28-dashboard-layout.sql` ✅ ausgeführt.
 >
 > **Der Sync erzwingt `reconcileLayout`:** ein anderes Gerät kann ein Layout einer
 > älteren oder neueren App-Version geschrieben haben. Unbekannte IDs fliegen raus,
@@ -381,7 +416,7 @@ aber MIT Geräte-Sync.**
 ---
 
 ## Paket D — Röstgrad-Feinskala + Bohnen-Visual *(Task 10)* — ✅ **ERLEDIGT (2026-08-30)**
-*(Migration `docs/migrations/2026-08-30-roast-level-fine.sql` noch auszuführen)*
+*(Migration `docs/migrations/2026-08-30-roast-level-fine.sql` ausgeführt — Spalte in der DB, geprüft 2026-12-05)*
 
 > `RoastSlider` mit lebender Bohne in beiden Kaffee-Formularen, Bohne in der
 > Detailseite und als Foto-Ersatz in der Liste. 280 Tests grün.
@@ -616,6 +651,10 @@ gekippt. Empfehlung: **kein Rewrite**, sondern die bestehende React-App verpacke
 ---
 
 ## Paket H — Schönere Röster-Karte *(Task 8)* — 🟡 **TEILWEISE (2026-08-31)**
+> **Nachtrag 2026-09-01:** die Tileset-Frage unten ist überholt. CARTO brachte ein
+> eingebranntes „API KEY REQUIRED" ins Kachelbild; die App nutzt seitdem **Esri Gray
+> Canvas** (keylos, hell und dunkel). Offen bleiben nur die Prüfung am Gerät und das
+> optionale Marker-Clustering — siehe „Aktueller Stand" oben.
 > **Gebaut, keylos:** Pins zeigen das Röster-Foto statt uniformer Punkte (bei
 > mehreren Röstereien sind gleiche Punkte nicht zuzuordnen), Fallback ist der
 > Anfangsbuchstabe; sanftes Fly-To beim Auswählen statt hartem Sprung
@@ -671,18 +710,17 @@ aber mit Kreditkarte und Kleingedrucktem.**
 | # | Paket | Aufwand | Warum an dieser Stelle |
 |---|---|---|---|
 | ✅ | **A** — Dial-in Quick Wins (4, 9) | S | **Erledigt 2026-08-27** |
-| 1 | **B** — Rezepte pro Bohne (5) | M | Höchster Alltagsnutzen; **Voraussetzung für den Algorithmus** |
-| 2 | **C** — Design Light/Dark + Website (1, 2) | L | Muss *vor* neuen großen UI-Flächen kommen, sonst wird alles zweimal gestylt |
-| 3 | **D** — Röstgrad-Skala + Bohnen-Visual (10) | M | Baut direkt auf dem neuen Design auf |
-| 4 | **E** — Dial-in-Algorithmus (7) | L | Braucht B + genug aufgezeichnete Shots |
-| 5 | **H** — Schönere Karte (8) | S | Jederzeit einschiebbar, gern als Pause zwischen zwei großen Paketen |
-| 6 | **G** — Native Apps (3) | XL | Eigener Meilenstein; erst wenn die App inhaltlich steht |
-| 7 | **F** — Bluetooth-Waage (6) | L | Auf dem iPhone erst *nach* G überhaupt möglich |
+| ✅ | **B** — Rezepte pro Bohne (5) | M | **Erledigt 2026-08-29** |
+| ✅ | **C** — Design Light/Dark + Website (1, 2) | L | **Erledigt 2026-08-27/28** |
+| ✅ | **D** — Röstgrad-Skala + Bohnen-Visual (10) | M | **Erledigt 2026-08-30** |
+| ✅ | **E** — Dial-in-Algorithmus (7) | L | **Erledigt 2026-08-31, E2 2026-09-01** |
+| 🟡 | **H** — Schönere Karte (8) | S | Teilweise; Rest = Geräteprüfung + optional Clustering |
+| ⏸️ | **G** — Native Apps (3) | XL | Zurückgestellt (User 2026-09-01) |
+| ⏸️ | **F** — Bluetooth-Waage (6) | L | Zurückgestellt; auf dem iPhone erst *nach* G möglich |
 
-**Paket A ist erledigt.** Als Nächstes **Paket B** —
-der Baustein, an dem später der Algorithmus (E) hängt. Wer lieber optisch
-startet, nimmt stattdessen C zuerst — dann aber bitte **komplett** (C1–C4), sonst
-driften App und Website auseinander.
+**Stand 2026-12-05:** die Pakete sind abgearbeitet. Als Nächstes empfohlen: der
+**Auth-Rest** (Passwort-Reset, E-Mail-Bestätigung, Storage-RLS) — als einziger
+offener Punkt sicherheitsrelevant. Details unter „Aktueller Stand" ganz oben.
 
 ---
 
@@ -707,24 +745,20 @@ driften App und Website auseinander.
 - ✅ **D — Bohnen-Bild:** Laufzeit-SVG, kein Storage.
 
 ### Noch offen
-1. **B:** „Diesen Shot als Rezept speichern" (Button in `ShotDetail`) — noch nicht
-   ausdrücklich beantwortet. **Kein Blocker mehr**, weil das Datenmodell jetzt steht:
-   ein aus einem Shot erzeugtes Rezept ist einfach ein `coffee_recipes`-Eintrag mit
-   `matches_roaster = false`. Wird beim Start von B kurz bestätigt.
-   (Der Prefill-Konflikt A1 ↔ B ist oben mit Vorschlag dokumentiert — Widerspruch
-   nur nötig, wenn dir das Röster-Rezept wichtiger ist als dein eigener Messwert.)
-2. **G:** Ist die Apple-Developer-Mitgliedschaft (99 $/Jahr) gesetzt oder soll erst
-   Android/Play (25 $ einmalig) getestet werden?
-
-Beide blockieren **Paket A nicht** — das kann jederzeit starten.
+1. ~~**B:** „Diesen Shot als Rezept speichern"~~ — ✅ erledigt, mit dem Durchgang
+   2026-09-01 gewünscht und gebaut.
+2. **G:** Apple (99 $/Jahr) ist am 2026-09-01 verworfen. Offen bleibt: soll
+   Android/Play (25 $ einmalig) als Testballon kommen?
 
 
 ---
 
-## Bereits bekannter Alt-Backlog (unverändert offen)
+## Bereits bekannter Alt-Backlog (unverändert offen, Stand 2026-12-05 geprüft)
 Aus `CLAUDE.md` / `docs/DESIGN.md`, hier nur zur Vollständigkeit:
 - **Auth-Rest:** Passwort-Reset, E-Mail-Bestätigung, Storage-RLS + per-User-Pfade,
   später geteilter Katalog-Split. *(Storage-RLS berührt Paket D Variante 2 und G.)*
+  Am 2026-12-05 im Code nachgesehen: nichts davon gebaut (kein
+  `resetPasswordForEmail`, keine Storage-Policy unter `docs/migrations/`).
 - **Mobile-Visualisierung:** 390px-Audit ist gemacht, kein akuter Mangel offen —
   wartet auf gezielte Wünsche. *(Geht in Paket C auf.)*
 
@@ -736,7 +770,7 @@ Aus `CLAUDE.md` / `docs/DESIGN.md`, hier nur zur Vollständigkeit:
 | # | Wunsch | Status |
 |---|--------|--------|
 | 1 | Theme-Default auf `system` | ✅ erledigt |
-| 2 | Rezepte: Mühle + Mahlgrad statt Freitext; Rezept aus Shot; Notizfeld bleibt (umbenannt) | ✅ erledigt — **Migration offen** |
+| 2 | Rezepte: Mühle + Mahlgrad statt Freitext; Rezept aus Shot; Notizfeld bleibt (umbenannt) | ✅ erledigt (Migration ausgeführt) |
 | 3 | „API KEY REQUIRED" über der Rösterkarte | ✅ erledigt — **auf dem Gerät gegenprüfen** |
 | 4 | Reiter „Animate" raus | ✅ erledigt (Routen bleiben) |
 | 5 | Dark kontrastreicher, Bohnenfarbe beißt sich | ✅ erledigt |
@@ -799,13 +833,12 @@ jeweiligen Siebs statt mit einer gemeinsamen.
 | 2 | Startwert-Vorschlag auch im Dial-in-Tab, nicht nur bei „Neuer Shot" | ✅ erledigt |
 | 3 | iPhone: Seite schließt unten nicht ab | ✅ erledigt |
 | 4 | Hero-Bild als „Live-Bild" (Video bei Hover) | ⚙️ Mechanik fertig — **Dateien fehlen** |
-| 5 | Untere Leiste sortier- und anpassbar | ✅ erledigt — **Migration offen** |
+| 5 | Untere Leiste sortier- und anpassbar | ✅ erledigt (Migration ausgeführt 2026-12-05) |
 
 ### Offen aus diesem Durchgang
-1. **Migration ausführen:** `docs/migrations/2026-09-03-nav-layout.sql` — fügt
-   `nav_layout` zu `dashboard_layout` hinzu. Bis dahin lässt sich die Leiste nicht
-   speichern (die App zeigt die Standard-Reihenfolge und meldet beim Speichern einen
-   Fehler). Kein Datenverlust: die Spalte ist neu und nullable.
+1. ~~**Migration ausführen:** `docs/migrations/2026-09-03-nav-layout.sql`~~ —
+   ✅ **ausgeführt am 2026-12-05.** Die Annahme „bis dahin zeigt die App die
+   Standard-Reihenfolge" stimmte nicht — siehe Durchgang 2026-12-05.
 2. **Hero-Video liefern.** Zwei Dateien nach `public/` legen:
    `hero.mp4` (H.264, breite Kompatibilität) und optional `hero.webm` (VP9, deutlich
    kleiner — wird bevorzugt genommen). Empfehlung: 4:5 hochkant passend zum Standbild,
@@ -820,3 +853,30 @@ Im Dial-in gab es ihn bereits; neu ist er im **Diagramm** (Espresso-Tab). Dort w
 Shots jetzt nach Mühle *und* Sieb gefiltert, und der Hinweis erscheint nur noch, wenn
 die angezeigten Shots wirklich mehrere Geräte mischen — eine Warnung, die immer steht,
 liest nach kurzer Zeit niemand mehr.
+
+
+---
+
+## Durchgang 2026-12-05
+
+| # | Wunsch | Status |
+|---|--------|--------|
+| 1 | Seitenleiste verschwindet nach dem ersten Klick (Desktop und Mobil) | ✅ erledigt |
+| 2 | Migration `nav_layout` ausführen | ✅ erledigt |
+| 3 | Backlog auf den echten Stand bringen | ✅ erledigt (Abschnitt „Aktueller Stand" oben) |
+
+### Zur leeren Seitenleiste
+Ursache war die fehlende Spalte `nav_layout`. Die Abfrage scheiterte, React Query
+landete nach drei Wiederholungen (~7 s) in `status: 'error'` mit `data: undefined` —
+und `placeholderData` deckt nur den Ladezustand ab, nicht den Fehler. Die Leiste
+stand also zunächst korrekt da und war nach wenigen Sekunden leer; der Klick war
+nur zufällig der Moment, in dem man es bemerkte.
+
+`useNavLayout` liefert jetzt in jedem Zustand eine Reihenfolge, nach einem
+Fehlschlag den Standard (`navLayoutFallback.test.tsx`). Die Migration ist zusätzlich
+ausgeführt; der Fix bleibt trotzdem nötig, denn ein Netzwerkfehler beim ersten Laden
+hätte denselben Effekt gehabt.
+
+**Lehre für die Doku:** „bis zur Migration greift der Standard" war eine Annahme,
+die nie gegen den Fehlerfall geprüft wurde. Bei Features, die von einer offenen
+Migration abhängen, den Fehlerpfad testen, nicht nur den Erfolgsfall.
