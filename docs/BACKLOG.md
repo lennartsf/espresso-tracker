@@ -30,18 +30,38 @@ Anmeldung nein).
 | 4 | **Frage zu G:** Android als Testballon (25 $ einmalig) — ja oder nein? | — |
 | 5 | ~~**Storage-Migration freigeben**~~ — ✅ ausgeführt und geprüft 2026-12-11. Der Foto-Upload funktioniert, sobald der neue Code live ist. | — |
 | 6 | ~~**Supabase → URL Configuration**~~ — ✅ laut User erledigt 2026-12-11 (von hier aus nicht einsehbar). | — |
-| 7 | **Eigenen SMTP einrichten** — entschieden 2026-12-11: Fremde sollen die App nutzen können. Supabase → Authentication → Emails → SMTP Settings. Ohne ihn erreichen Bestätigungs- und Reset-Mails nur Mitglieder des Supabase-Teams (max. 2/Stunde). **Danach** „Confirm email" einschalten — und erst, wenn der neue Code live ist. | — |
+| 7 | **Eigenen SMTP einrichten** — entschieden 2026-12-11: Fremde sollen die App nutzen können. Erst ein eigenes Gmail-Konto (App-Passwort, `smtp.gmail.com`, Port 587); eine eigene Domain lässt sich später im selben Formular nachziehen, ohne Code-Änderung. Supabase → Authentication → Emails → SMTP Settings. Ohne eigenen SMTP erreichen Bestätigungs- und Reset-Mails nur Mitglieder des Supabase-Teams (max. 2/Stunde). **Achtung:** ändert man das Passwort des Google-Kontos, widerruft Google alle App-Passwörter — der Versand bricht dann still ab, bis ein neues App-Passwort eingetragen ist. **Danach** „Confirm email" einschalten — und erst, wenn der neue Code live ist. | — |
 
 ### Offen — technisch
 | # | Punkt | Aufwand |
 |---|-------|---------|
 | 1 | ~~**Auth-Rest:** Passwort-Reset, E-Mail-Bestätigung, Storage-RLS + per-User-Pfade~~ — ✅ **im Code erledigt 2026-12-11.** Offen sind nur die Punkte 5–7 oben (Migration, Dashboard, Versand). | — |
-| 2 | **Globaler Katalog für Röstereien und Kaffees** (Vorgaben User 2026-12-11). **Global ist nur die Sorte und wie sie definiert ist** — Name, Rösterei, Herkunft, Arabica/Robusta-Anteil, Röstgrad. **Das Röstdatum wird NICHT geteilt**, es bleibt pro User (`roast_dates` trägt schon `user_id`). Ebenso privat bleiben Shots, Brews und eigene Rezepte. Noch zu klären: Notizfeld, Röster-Rezept (`rec_*`) und Fotos — global oder privat? Wer darf einen Katalogeintrag ändern? **Abhängigkeit:** die Storage-Regeln erlauben heute nur den eigenen Ordner `{user_id}/…`; Katalogfotos brauchen eine eigene Regel. | L |
+| 2 | **Globaler Katalog für Röstereien und Kaffees** (Vorgaben User 2026-12-11). **Global ist die Sorte und wie sie definiert ist** — Name, Rösterei, Herkunft, Arabica/Robusta-Anteil, Röstgrad, **Röster-Rezept (`rec_*`) und Fotos**. **Das Röstdatum wird NICHT geteilt**, es bleibt pro User (`roast_dates` trägt schon `user_id`). Ebenso privat bleiben Shots, Brews und eigene Rezepte (`coffee_recipes`). Noch offen: das Notizfeld (Vorschlag: privat, dort stehen seit A2 persönliche Mahlgrad-Notizen) und **wer einen Eintrag ändern darf** — siehe „Änderungsmodell" unten. **Abhängigkeit:** die Storage-Regeln erlauben heute nur den eigenen Ordner `{user_id}/…`; Katalogfotos brauchen eine eigene Regel. | L |
 | 3 | `components/dashboard/CorrelationScatter.tsx` löschen — toter Code seit dem Dashboard-Redesign, nur der eigene Test hängt dran. | XS |
 | 4 | Röster-Karte: Marker-Clustering (`react-leaflet-cluster`). Bei der heutigen Zahl an Röstereien kein echtes Problem. | S |
 | 5 | **Analyse für Mahlgrad / Dial-in verbessern** (User 2026-12-11). Umfang noch offen — vor dem Bau klären, *was* an Vorschlag und Analyse-Tab heute nicht reicht. Kandidaten aus den bisherigen Notizen: Bohnenalter (`roast_dates`), Dosis-Schwankung und Puck-Prep als Störgrößen; Yield-Zusammenhang „dunkel ⇒ eher 1:2" (gleiches Muster wie E2); bayessches Update mit Mühlen-Prior. Die drei Regeln unter „Dial-in-Algorithmus" in `CLAUDE.md` gelten weiter. | M–L |
 | 6 | Foto entfernen/ersetzen erst beim Speichern im Storage ausführen — heute sofort, bricht man das Formular ab, zeigt der Datensatz auf eine gelöschte Datei (`CoffeeManager.tsx`, `Roasters.tsx`). Vorbestehend, gefunden 2026-12-11. | S |
-| 7 | **Röstgrad-Erkennung per Foto** (User 2026-12-11, gehört zum globalen Katalog). Die App fordert auf, die Bohnen **auf weißem Untergrund** zu fotografieren bzw. so ein Foto hochzuladen — der Kontrast trennt Bohne und Hintergrund. Die Erkennung selbst ist noch zu bauen. Notizen, keine Entscheidung: der weiße Untergrund taugt zugleich als Referenz für Weißabgleich und Belichtung, die das Handy automatisch verstellt — gemessen würde die Bohnenfarbe *relativ* zum Weiß, nicht absolut. Ergebnis wäre ein Vorschlag für `roast_level_fine`, den der Nutzer bestätigt. Braucht Kalibrierung mit Bohnen bekannten Röstgrads; die Farbrampe in `utils/beanColor.ts` ist für die Darstellung gewählt, nicht an Fotos gemessen, und taugt höchstens als Startpunkt. | M–L |
+| 7 | **Röstgrad-Erkennung per Foto** (User 2026-12-11, gehört zum globalen Katalog). Die App fordert auf, die Bohnen **auf weißem Untergrund** zu fotografieren bzw. so ein Foto hochzuladen — der Kontrast trennt Bohne und Hintergrund. **Ansatz vom User bestätigt:** der weiße Untergrund dient zugleich als Referenz für Weißabgleich und Belichtung, die das Handy automatisch verstellt — gemessen wird die Bohnenfarbe *relativ* zum Weiß, nicht absolut. Ergebnis ist ein Vorschlag für `roast_level_fine`, den der Nutzer bestätigt. Braucht Kalibrierung mit Bohnen bekannten Röstgrads; die Farbrampe in `utils/beanColor.ts` ist für die Darstellung gewählt, nicht an Fotos gemessen, und taugt höchstens als Startpunkt. | M–L |
+
+**Änderungsmodell für den globalen Katalog — Entscheidung offen** (Frage User 2026-12-11).
+Wunsch des Users: wer einen Eintrag anlegt, legt ihn fest; wenn jeder ändern und neu
+anlegen kann, entstehen Datenmüll und Dopplungen. Vergleich mit Food-Trackern:
+- *MyFitnessPal* macht genau das: ein öffentlich geteilter Eintrag ist danach gesperrt,
+  auch für den Ersteller. Korrigieren geht nur über „Report Food" oder einen neuen
+  Eintrag. Gerade daher kommen dort die vielen Dopplungen — der neue Eintrag ist der
+  einzige Weg, einen Fehler loszuwerden. Ein Häkchen markiert von MFP geprüfte Einträge.
+- *Cronometer* macht es umgekehrt: eigene Einträge sind privat; wer einen veröffentlichen
+  will, reicht ihn ein, das Team prüft und korrigiert. Sauber, aber langsam, und es
+  braucht jemanden, der prüft.
+
+Vorschlag (noch nicht beschlossen): Anlegen darf jeder, aber vor dem Speichern sucht
+die App nach Ähnlichem (gleiche Rösterei, ähnlicher Name) und bietet den vorhandenen
+Eintrag an — das ist der eigentliche Hebel gegen Dopplungen. Der Ersteller darf ändern,
+solange nur er den Eintrag nutzt; sobald jemand anderes ihn verwendet, ist er gesperrt.
+Andere melden Korrekturen, der Admin (Owner) übernimmt sie, setzt ein „geprüft"-Zeichen
+und kann **Dopplungen zusammenführen** — das fehlt MFP. Zusammenführen heißt: alle
+Verweise (Shots, Brews, Röstdaten, eigene Rezepte aller Nutzer) auf den verbleibenden
+Eintrag umhängen.
 
 ### Zurückgestellt (User 2026-09-01)
 - **F — Bluetooth-Waage:** Logik + Auto-Stopp gebaut und getestet; UI fehlt, Bookoo-UUIDs
@@ -897,7 +917,8 @@ Migration abhängen, den Fehlerpfad testen, nicht nur den Erfolgsfall.
 |---|--------|--------|
 | 1 | Analyse für Mahlgrad / Dial-in verbessern | 📝 aufgenommen (Offen — technisch, Punkt 5) |
 | 2 | Login und Konten | ✅ im Code, Migration ausgeführt, URL-Konfiguration erledigt — **SMTP offen** |
-| 3 | Vermerk globaler Katalog: Röstdatum privat, nur Sorte global; Röstgrad-Erkennung per Foto | 📝 aufgenommen (Offen — technisch, Punkte 2 und 7) |
+| 3 | Vermerk globaler Katalog: Röstdatum privat; global sind Sorte, Röster-Rezept und Fotos; Röstgrad-Erkennung per Foto (Ansatz bestätigt) | 📝 aufgenommen (Offen — technisch, Punkte 2 und 7); Änderungsmodell offen |
+| 4 | SMTP | Gmail zuerst, eigene Domain später — vom User gewählt |
 
 ### Ist-Stand vor dem Bau (gemessen, nur gelesen)
 - **Alle 12 Tabellen** in `public` haben RLS mit `auth.uid() = user_id`. Keine

@@ -572,7 +572,14 @@ springen (wo `ProtectedRoute` kommentarlos zurück zum Login schickte). Login er
   sich niemand außerhalb des Teams mehr registrieren. Bestehende Konten sind alle bestätigt
   (2026-12-11: 2 Konten, 0 unbestätigt), es wird also niemand ausgesperrt.
 
-**Globaler Katalog (geplant, User 2026-12-11):** geteilt wird nur die Sorte und wie sie
-definiert ist — das Röstdatum bleibt pro User. Dazu eine Röstgrad-Erkennung per Foto
-(Bohnen auf weißem Untergrund). Beides steht in `docs/BACKLOG.md`, „Offen — technisch“.
+**Globaler Katalog (geplant, User 2026-12-11):** geteilt werden die Sorte und wie sie
+definiert ist, dazu Röster-Rezept (`rec_*`) und Fotos — das Röstdatum bleibt pro User,
+ebenso Shots, Brews und eigene Rezepte. Wer einen Eintrag ändern darf, ist noch nicht
+entschieden (Vergleich MyFitnessPal/Cronometer und Vorschlag im Backlog). Dazu eine
+Röstgrad-Erkennung per Foto (Bohnen auf weißem Untergrund als Farbreferenz). Alles in
+`docs/BACKLOG.md`, „Offen — technisch“.
+
+**SMTP:** erst ein eigenes Gmail-Konto mit App-Passwort, eine eigene Domain später —
+das ist nur eine Einstellung in Supabase, kein Code. Ein geändertes Google-Passwort
+widerruft das App-Passwort, und der Mailversand bricht still ab.
 
