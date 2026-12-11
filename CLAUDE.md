@@ -434,7 +434,7 @@ vorher endete der Tab dann in „add a time to the recipe". Ein Rezept füllt da
 Feld nur vor.
 
 ## Backlog (aktuell) — `docs/BACKLOG.md`
-**Verbindliche Quelle für alle offenen Aufgaben: `docs/BACKLOG.md`** (abgeglichen 2026-12-05 —
+**Verbindliche Quelle für alle offenen Aufgaben: `docs/BACKLOG.md`** (abgeglichen 2026-12-11 —
 der Abschnitt „Aktueller Stand" ganz oben ist die Wahrheit, die Pakete darunter die Herleitung).
 Dort sind die Wünsche zu Paketen A–H gebündelt (Aufwand, Abhängigkeiten, Reihenfolge):
 A Dial-in Quick Wins · B Rezepte pro Bohne · C Design Light/Dark + Website ·
@@ -538,6 +538,8 @@ Migration `docs/migrations/2026-12-11-storage-policies.sql`: Lesen, Hochladen, L
 im eigenen Ordner `{user_id}/…`, kein update-Recht (Upload mit eindeutigem Namen und
 `upsert: false`), 5 MB und JPEG/PNG/WebP/GIF als Bucket-Limit. Pfade und Limits stehen in
 `utils/photoStorage.ts`; `PhotoUpload.test.tsx` hält sie mit der Migration synchron.
+**Ausgeführt 2026-12-11** und in der DB nachgestellt: Upload in den eigenen Ordner geht,
+in einen fremden Ordner und ohne Anmeldung wird abgelehnt.
 Löschen geht über den VOLLEN Pfad aus der URL (`storagePathFromPublicUrl`) — das frühere
 `split('/').pop()` hätte mit Ordnern still die falsche Datei getroffen. Das alte Foto wird
 erst NACH erfolgreichem Upload entfernt.
@@ -559,12 +561,18 @@ springen (wo `ProtectedRoute` kommentarlos zurück zum Login schickte). Login er
 **Was nur im Supabase-Dashboard geht:**
 - Authentication → URL Configuration: Site URL = Live-Domain; Redirect URLs müssen
   `/reset-password` und `/app` der Live-Domain (und ggf. localhost) erlauben. Sonst landen
-  Links auf der Site URL.
+  Links auf der Site URL. *Laut User eingerichtet 2026-12-11.*
 - **E-Mail-Versand:** der eingebaute Versand stellt seit 2024-09 **nur an Mitglieder des
   Supabase-Teams** zu, höchstens **2 Mails/Stunde**. Für alle anderen schlagen Bestätigung
   und Reset mit `email_address_not_authorized` fehl. Für echte Fremd-Nutzer braucht es
-  eigenen SMTP (Authentication → Emails → SMTP Settings).
+  eigenen SMTP (Authentication → Emails → SMTP Settings). **Entschieden 2026-12-11: Fremde
+  sollen die App nutzen — eigener SMTP ist nötig, noch nicht eingerichtet.** Mit eigenem
+  SMTP gilt zunächst ein Limit von 30 Mails/Stunde (Authentication → Rate Limits).
 - „Confirm email“ erst einschalten, wenn der Versand an Fremde funktioniert — sonst kann
   sich niemand außerhalb des Teams mehr registrieren. Bestehende Konten sind alle bestätigt
   (2026-12-11: 2 Konten, 0 unbestätigt), es wird also niemand ausgesperrt.
+
+**Globaler Katalog (geplant, User 2026-12-11):** geteilt wird nur die Sorte und wie sie
+definiert ist — das Röstdatum bleibt pro User. Dazu eine Röstgrad-Erkennung per Foto
+(Bohnen auf weißem Untergrund). Beides steht in `docs/BACKLOG.md`, „Offen — technisch“.
 
