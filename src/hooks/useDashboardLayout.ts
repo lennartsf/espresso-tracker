@@ -81,7 +81,7 @@ export function useSaveDashboardLayout() {
 export function useNavLayout() {
   const uid = getCurrentUserId()
 
-  return useQuery({
+  const query = useQuery({
     queryKey: ['nav-layout', uid],
     enabled: !!uid,
     queryFn: async (): Promise<DashboardLayoutEntry[]> => {
@@ -93,11 +93,18 @@ export function useNavLayout() {
       if (error) throw error
       return reconcileNav(data?.nav_layout ?? DEFAULT_NAV)
     },
-    // Die Navigation rahmt JEDE Seite. Waehrend sie laedt, zeigt `Layout` den
-    // Standard — ohne diesen Platzhalter wuerde die Leiste bei jedem
-    // Seitenwechsel kurz leer aufblitzen.
-    placeholderData: DEFAULT_NAV,
   })
+
+  // Die Navigation rahmt JEDE Seite — `data` darf deshalb nie leer sein.
+  // Vorher stand hier `placeholderData: DEFAULT_NAV`. Das deckt aber nur den
+  // LADEZUSTAND ab: scheitert der erste Fetch, landet React Query nach drei
+  // Wiederholungen (~7 s) in `status: 'error'` mit `data: undefined`, und die
+  // Seitenleiste war leer (gemeldet 2026-12-05 — die Spalte `nav_layout` fehlte,
+  // weil die Migration 2026-09-03 nicht ausgefuehrt war). Der Rueckfall hier
+  // greift in beiden Faellen. Ein gescheiterter REFETCH behaelt die zuletzt
+  // geladenen Daten, eine gespeicherte Reihenfolge geht also nicht verloren.
+  // `navLayoutFallback.test.tsx` haelt das fest.
+  return { ...query, data: query.data ?? DEFAULT_NAV }
 }
 
 export function useSaveNavLayout() {

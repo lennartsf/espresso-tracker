@@ -47,7 +47,9 @@ export function Layout() {
     navigate(ROUTES.login)
   }
 
-  const { data: navLayout = [] } = useNavLayout()
+  // `useNavLayout` liefert immer eine Reihenfolge, auch waehrend des Ladens und
+  // nach einem Fehlschlag (dann den Standard) — siehe dort.
+  const { data: navLayout } = useNavLayout()
   // `resolve` kann null liefern, wenn eine gespeicherte ID nicht mehr existiert.
   // `reconcileNav` raeumt das zwar auf, aber der Filter hier macht die
   // Navigation unabhaengig davon robust — sie rahmt jede Seite.
