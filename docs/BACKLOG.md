@@ -36,14 +36,14 @@ Anmeldung nein).
 | # | Punkt | Aufwand |
 |---|-------|---------|
 | 1 | ~~**Auth-Rest:** Passwort-Reset, E-Mail-Bestätigung, Storage-RLS + per-User-Pfade~~ — ✅ **im Code erledigt 2026-12-11.** Offen sind nur die Punkte 5–7 oben (Migration, Dashboard, Versand). | — |
-| 2 | **Globaler Katalog für Röstereien und Kaffees** (Vorgaben User 2026-12-11). **Global ist die Sorte und wie sie definiert ist** — Name, Rösterei, Herkunft, Arabica/Robusta-Anteil, Röstgrad, **Röster-Rezept (`rec_*`) und Fotos**. **Das Röstdatum wird NICHT geteilt**, es bleibt pro User (`roast_dates` trägt schon `user_id`). Ebenso privat bleiben Shots, Brews und eigene Rezepte (`coffee_recipes`). Noch offen: das Notizfeld (Vorschlag: privat, dort stehen seit A2 persönliche Mahlgrad-Notizen) und **wer einen Eintrag ändern darf** — siehe „Änderungsmodell" unten. **Abhängigkeit:** die Storage-Regeln erlauben heute nur den eigenen Ordner `{user_id}/…`; Katalogfotos brauchen eine eigene Regel. | L |
+| 2 | **Globaler Katalog für Röstereien und Kaffees** (Vorgaben User 2026-12-11). **Global ist die Sorte und wie sie definiert ist** — Name, Rösterei, Herkunft, Arabica/Robusta-Anteil, Röstgrad, **Röster-Rezept (`rec_*`) und Fotos**. **Das Röstdatum wird NICHT geteilt**, es bleibt pro User (`roast_dates` trägt schon `user_id`). Ebenso privat bleiben Shots, Brews und eigene Rezepte (`coffee_recipes`). Noch offen: das Notizfeld (Vorschlag: privat, dort stehen seit A2 persönliche Mahlgrad-Notizen). **Wer was ändern darf, ist beschlossen** — siehe „Änderungsmodell" und „Meldefunktion" unten. **Abhängigkeit:** die Storage-Regeln erlauben heute nur den eigenen Ordner `{user_id}/…`; Katalogfotos brauchen eine eigene Regel. | L |
 | 3 | `components/dashboard/CorrelationScatter.tsx` löschen — toter Code seit dem Dashboard-Redesign, nur der eigene Test hängt dran. | XS |
 | 4 | Röster-Karte: Marker-Clustering (`react-leaflet-cluster`). Bei der heutigen Zahl an Röstereien kein echtes Problem. | S |
 | 5 | **Analyse für Mahlgrad / Dial-in verbessern** (User 2026-12-11). Umfang noch offen — vor dem Bau klären, *was* an Vorschlag und Analyse-Tab heute nicht reicht. Kandidaten aus den bisherigen Notizen: Bohnenalter (`roast_dates`), Dosis-Schwankung und Puck-Prep als Störgrößen; Yield-Zusammenhang „dunkel ⇒ eher 1:2" (gleiches Muster wie E2); bayessches Update mit Mühlen-Prior. Die drei Regeln unter „Dial-in-Algorithmus" in `CLAUDE.md` gelten weiter. | M–L |
 | 6 | Foto entfernen/ersetzen erst beim Speichern im Storage ausführen — heute sofort, bricht man das Formular ab, zeigt der Datensatz auf eine gelöschte Datei (`CoffeeManager.tsx`, `Roasters.tsx`). Vorbestehend, gefunden 2026-12-11. | S |
 | 7 | **Röstgrad-Erkennung per Foto** (User 2026-12-11, gehört zum globalen Katalog). Die App fordert auf, die Bohnen **auf weißem Untergrund** zu fotografieren bzw. so ein Foto hochzuladen — der Kontrast trennt Bohne und Hintergrund. **Ansatz vom User bestätigt:** der weiße Untergrund dient zugleich als Referenz für Weißabgleich und Belichtung, die das Handy automatisch verstellt — gemessen wird die Bohnenfarbe *relativ* zum Weiß, nicht absolut. Ergebnis ist ein Vorschlag für `roast_level_fine`, den der Nutzer bestätigt. Braucht Kalibrierung mit Bohnen bekannten Röstgrads; die Farbrampe in `utils/beanColor.ts` ist für die Darstellung gewählt, nicht an Fotos gemessen, und taugt höchstens als Startpunkt. | M–L |
 
-**Änderungsmodell für den globalen Katalog — Entscheidung offen** (Frage User 2026-12-11).
+**Änderungsmodell für den globalen Katalog — beschlossen 2026-12-11** (Vorschlag unten vom User angenommen).
 Wunsch des Users: wer einen Eintrag anlegt, legt ihn fest; wenn jeder ändern und neu
 anlegen kann, entstehen Datenmüll und Dopplungen. Vergleich mit Food-Trackern:
 - *MyFitnessPal* macht genau das: ein öffentlich geteilter Eintrag ist danach gesperrt,
@@ -54,7 +54,7 @@ anlegen kann, entstehen Datenmüll und Dopplungen. Vergleich mit Food-Trackern:
   will, reicht ihn ein, das Team prüft und korrigiert. Sauber, aber langsam, und es
   braucht jemanden, der prüft.
 
-Vorschlag (noch nicht beschlossen): Anlegen darf jeder, aber vor dem Speichern sucht
+Beschlossen: Anlegen darf jeder, aber vor dem Speichern sucht
 die App nach Ähnlichem (gleiche Rösterei, ähnlicher Name) und bietet den vorhandenen
 Eintrag an — das ist der eigentliche Hebel gegen Dopplungen. Der Ersteller darf ändern,
 solange nur er den Eintrag nutzt; sobald jemand anderes ihn verwendet, ist er gesperrt.
@@ -62,6 +62,27 @@ Andere melden Korrekturen, der Admin (Owner) übernimmt sie, setzt ein „geprü
 und kann **Dopplungen zusammenführen** — das fehlt MFP. Zusammenführen heißt: alle
 Verweise (Shots, Brews, Röstdaten, eigene Rezepte aller Nutzer) auf den verbleibenden
 Eintrag umhängen.
+
+**Meldefunktion** (User 2026-12-11) — gehört zum Katalog dazu. Wer einen Fehler sieht,
+meldet ihn mit Begründung: **eine Kategorie zur Auswahl plus ein freies Textfeld**, damit
+auch Fälle ohne passende Kategorie gehen. Vorschlag für die Kategorien:
+- *Falsche Angabe* (Röstgrad, Herkunft, Röster-Rezept …) — dazu gleich die Korrektur
+  eintragen lassen: Feld und richtiger Wert. Dann übernimmt der Admin sie mit einem Klick,
+  statt sie aus einem Freitext abzuschreiben.
+- *Doppelter Eintrag* — dazu den anderen Eintrag auswählen; führt direkt zum Zusammenführen.
+- *Falsche Rösterei zugeordnet*
+- *Name oder Schreibweise falsch*
+- *Foto falsch oder unpassend*
+- *Gibt es nicht mehr / umbenannt*
+- *Spam oder unangemessen*
+- *Sonstiges* — hier ist das Textfeld Pflicht, bei den anderen freiwillig.
+
+Für den Bau zu klären: eigene Tabelle (Ziel Kaffee/Rösterei, Melder, Kategorie, Text,
+vorgeschlagene Änderung, Verweis auf Dublette, Status offen/übernommen/abgelehnt);
+eine Admin-Rolle, die alle Meldungen sieht — heute gibt es nur `auth.uid() = user_id`;
+eine Liste „Meldungen“ für den Admin; höchstens eine offene Meldung je Nutzer und Eintrag,
+damit niemand die Liste flutet. Ob der Melder erfährt, was aus seiner Meldung wurde, ist
+offen.
 
 ### Zurückgestellt (User 2026-09-01)
 - **F — Bluetooth-Waage:** Logik + Auto-Stopp gebaut und getestet; UI fehlt, Bookoo-UUIDs
@@ -917,7 +938,7 @@ Migration abhängen, den Fehlerpfad testen, nicht nur den Erfolgsfall.
 |---|--------|--------|
 | 1 | Analyse für Mahlgrad / Dial-in verbessern | 📝 aufgenommen (Offen — technisch, Punkt 5) |
 | 2 | Login und Konten | ✅ im Code, Migration ausgeführt, URL-Konfiguration erledigt — **SMTP offen** |
-| 3 | Vermerk globaler Katalog: Röstdatum privat; global sind Sorte, Röster-Rezept und Fotos; Röstgrad-Erkennung per Foto (Ansatz bestätigt) | 📝 aufgenommen (Offen — technisch, Punkte 2 und 7); Änderungsmodell offen |
+| 3 | Vermerk globaler Katalog: Röstdatum privat; global sind Sorte, Röster-Rezept und Fotos; Röstgrad-Erkennung per Foto (Ansatz bestätigt) | 📝 aufgenommen (Offen — technisch, Punkte 2 und 7); Änderungsmodell beschlossen (Vorschlag angenommen), Meldefunktion mit Kategorien + Freitext aufgenommen |
 | 4 | SMTP | Gmail zuerst, eigene Domain später — vom User gewählt |
 
 ### Ist-Stand vor dem Bau (gemessen, nur gelesen)

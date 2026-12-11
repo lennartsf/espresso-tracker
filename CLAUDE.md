@@ -574,8 +574,10 @@ springen (wo `ProtectedRoute` kommentarlos zurück zum Login schickte). Login er
 
 **Globaler Katalog (geplant, User 2026-12-11):** geteilt werden die Sorte und wie sie
 definiert ist, dazu Röster-Rezept (`rec_*`) und Fotos — das Röstdatum bleibt pro User,
-ebenso Shots, Brews und eigene Rezepte. Wer einen Eintrag ändern darf, ist noch nicht
-entschieden (Vergleich MyFitnessPal/Cronometer und Vorschlag im Backlog). Dazu eine
+ebenso Shots, Brews und eigene Rezepte. Änderungsmodell beschlossen 2026-12-11: vor dem
+Anlegen Dubletten-Suche, Ersteller ändert nur solange er allein den Eintrag nutzt, sonst
+Meldung (Kategorie + Freitext) an den Admin, der übernimmt, „geprüft“ setzt und Dubletten
+zusammenführt. Dazu eine
 Röstgrad-Erkennung per Foto (Bohnen auf weißem Untergrund als Farbreferenz). Alles in
 `docs/BACKLOG.md`, „Offen — technisch“.
 
