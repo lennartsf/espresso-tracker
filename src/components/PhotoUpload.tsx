@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { Coffee, Camera } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { getCurrentUserId } from '../lib/auth'
+import { MAX_PHOTO_BYTES, PHOTO_MIME_TYPES, photoPath, storagePathFromPublicUrl } from '../utils/photoStorage'
 
 interface Props {
   bucket: 'coffee-photos' | 'roaster-photos'
@@ -17,22 +19,30 @@ export function PhotoUpload({ bucket, value, onChange, name }: Props) {
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > MAX_PHOTO_BYTES) {
       setError('File too large (max 5 MB)')
+      return
+    }
+    // Der Server lehnt andere Typen ohnehin ab (Bucket-Limit) — hier vorher
+    // pruefen, damit eine verstaendliche Meldung statt „Upload failed" kommt.
+    if (!(PHOTO_MIME_TYPES as readonly string[]).includes(file.type)) {
+      setError('Use a JPEG, PNG, WebP or GIF image')
+      return
+    }
+    const uid = getCurrentUserId()
+    if (!uid) {
+      setError('Please log in again')
       return
     }
     setError('')
     setUploading(true)
 
-    if (value) {
-      const oldFilename = value.split('/').pop()!
-      await supabase.storage.from(bucket).remove([oldFilename])
-    }
-
-    const filename = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+    // Eindeutiger Name, `upsert: false`: es wird nie ueberschrieben, und die
+    // Storage-Policies brauchen deshalb kein update-Recht.
+    const path = photoPath(uid, file.name)
     const { error: uploadError } = await supabase.storage
       .from(bucket)
-      .upload(filename, file, { upsert: true })
+      .upload(path, file, { upsert: false, contentType: file.type })
 
     if (uploadError) {
       setError('Upload failed')
@@ -40,12 +50,19 @@ export function PhotoUpload({ bucket, value, onChange, name }: Props) {
       return
     }
 
-    const { data } = supabase.storage.from(bucket).getPublicUrl(filename)
+    const { data } = supabase.storage.from(bucket).getPublicUrl(path)
     if (!data?.publicUrl) {
       setError('Upload failed')
       setUploading(false)
       return
     }
+
+    // Das alte Foto erst NACH dem erfolgreichen Upload entfernen. Vorher lief es
+    // umgekehrt: scheiterte der Upload, war das alte Bild geloescht, die
+    // gespeicherte URL zeigte aber weiter darauf.
+    const oldPath = value ? storagePathFromPublicUrl(value, bucket) : null
+    if (oldPath) await supabase.storage.from(bucket).remove([oldPath])
+
     onChange(data.publicUrl)
     setUploading(false)
     e.target.value = ''
@@ -54,11 +71,13 @@ export function PhotoUpload({ bucket, value, onChange, name }: Props) {
   async function handleRemove(e: React.MouseEvent) {
     e.stopPropagation()
     if (!value) return
-    const filename = value.split('/').pop()!
-    const { error } = await supabase.storage.from(bucket).remove([filename])
-    if (error) {
-      setError('Could not remove photo.')
-      return
+    const path = storagePathFromPublicUrl(value, bucket)
+    if (path) {
+      const { error } = await supabase.storage.from(bucket).remove([path])
+      if (error) {
+        setError('Could not remove photo.')
+        return
+      }
     }
     onChange(null)
   }

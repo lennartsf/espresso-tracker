@@ -16,7 +16,7 @@ npm run dev
 ## Projektstruktur
 ```
 src/
-  marketing/     MarketingLayout, Landing, Try, components/(Hero, FeatureTeasers), auth/(AuthForm, Login, Signup)  ← öffentliche Website (Dark Premium)
+  marketing/     MarketingLayout, Landing, Try, components/(Hero, FeatureTeasers), auth/(AuthForm, Login, Signup, ForgotPassword, ResetPassword, authUi)  ← öffentliche Website (Dark Premium)
   pages/         Dashboard, NewShot, ShotHistory, CoffeeManager, Analysis, Roasters, Equipment, Brews, NewBrew, BrewDetail, Guide, GuideDetail, Glossary, Animate, AnimateDetail
   components/    BrewTimer, RatingInput, RecipeCard, RoasterMap, ShotCard, BrewCard, BrewRatioBar, PhotoUpload, Layout, CountUp
   components/animations/  BoilerAnimation, V60Animation, MilkAnimation, LatteHeartAnimation; hooks: usePhaseTimeline, animationEngine (useRamp/useSpin); pitcherShape.ts (Jug-Pfade)
@@ -103,7 +103,8 @@ eine unlesbare Mischung. Inline-Skript in `index.html` stempelt vor dem ersten P
 - Alle 10 Tabellen haben `user_id` + RLS (`auth.uid() = user_id`). `equipment_defaults` PK = `(user_id, method)`. Jeder Hook in `src/hooks/use*.ts` filtert `.eq('user_id', uid)`, `enabled: !!uid`, und setzt `user_id` beim Insert. Offline-Queue trägt `user_id` mit.
 - **Rollout ABGESCHLOSSEN (2026-06-18, live):** alle 3 Migrationen + Backfill ausgeführt, RLS aktiv, „Confirm email" AUS + Signups AN im Supabase-Dashboard. Owner-Account = `lennartsiegfriedfriedel@gmail.com`. Beim RLS-Enable mussten 4 alte „Public access"-Policies (shots/coffees/roast_dates/roasters) gedroppt werden (hätten sonst allen Vollzugriff gegeben) — **Regel: bei RLS-Enable immer `pg_policies` auf brachliegende permissive Policies prüfen.** SQL-Dateien unter `docs/migrations/2026-06-16-auth-{1,2,3}-*.sql` bleiben als Referenz.
 - RLS zuletzt → kein Datenverlust, kein Aussperren. Plan/Spec: `docs/superpowers/{plans,specs}/2026-06-16-auth-phase2*`.
-- **Backlog:** Passwort-Reset, E-Mail-Bestätigung, Storage-RLS/per-User-Pfade, später geteilter Katalog-Split.
+- **Login und Konten (2026-12-11):** Passwort-Reset, E-Mail-Bestätigung und Foto-Regeln gebaut.
+  Offen bleibt der geteilte Katalog-Split. Details im Abschnitt „Login und Konten“ weiter unten.
 
 ## Datenbank-Schema (aktuell)
 
@@ -433,7 +434,7 @@ vorher endete der Tab dann in „add a time to the recipe". Ein Rezept füllt da
 Feld nur vor.
 
 ## Backlog (aktuell) — `docs/BACKLOG.md`
-**Verbindliche Quelle für alle offenen Aufgaben: `docs/BACKLOG.md`** (abgeglichen 2026-12-05 —
+**Verbindliche Quelle für alle offenen Aufgaben: `docs/BACKLOG.md`** (abgeglichen 2026-12-11 —
 der Abschnitt „Aktueller Stand" ganz oben ist die Wahrheit, die Pakete darunter die Herleitung).
 Dort sind die Wünsche zu Paketen A–H gebündelt (Aufwand, Abhängigkeiten, Reihenfolge):
 A Dial-in Quick Wins · B Rezepte pro Bohne · C Design Light/Dark + Website ·
@@ -454,11 +455,11 @@ Bei neuer Feature-Arbeit dort zuerst nachsehen und den Status danach dort pflege
 
 ## Wichtige Hinweise
 - Nach jeder Supabase-Migration immer fragen ob User die SQL bereits ausgeführt hat
-- Supabase Storage-Uploads brauchen einen öffentlichen Bucket oder signierte URLs
+- Supabase Storage: Buckets `coffee-photos`/`roaster-photos` sind public (Anzeige über `getPublicUrl`), Schreiben nur in den eigenen Ordner `{user_id}/…` — siehe „Login und Konten“
 - Brew-Ratio wird client-seitig berechnet (yield / dose), nicht als Trigger in DB
 - `roaster`-Spalte in `coffees` ist denormalisiert (Name-Cache), wird bei Update mitgeschrieben
 - `drink_type` DEFAULT 'espresso' — alle bestehenden Shots sind automatisch Espresso
-- `equipment_defaults` hat kein RLS — Single-User-App ohne Auth (wie `brews`)
+- Alle Tabellen in `public` haben RLS mit `auth.uid() = user_id` (am 2026-12-11 in der DB geprüft) — auch `equipment_defaults` und `brews`; frühere Notizen „ohne RLS“ sind überholt
 - Vorauswahl in NewShot/NewBrew: `useRef`-Guard verhindert Überschreiben nach User-Auswahl bei react-query-Refetches
 - `drinkTypes.ts`: DRINK_TYPES, MILK_TYPES, drinkTypeLabel(), milkTypeLabel()
 - `equipmentTypes.ts`: GRINDER_TYPES, FUNKTIONSWEISE_TYPES, DEVICE_TYPES, grinderTypeLabel(), funktionsweiseLabel(), deviceTypeLabel()
@@ -484,7 +485,6 @@ Bei neuer Feature-Arbeit dort zuerst nachsehen und den Status danach dort pflege
   - Empfohlene Reihenfolge fürs Experiment: erst designte/AI-SVG-Szene + bestehende Engine (behält exakte Technik), Lottie/Rive nur falls rein dekorativ.
 - **Alle 4 Animationen** (inkl. Boiler) nutzen jetzt die self-computed-Engine — `animejs` wurde entfernt (war nur für Boiler). Boiler zeichnet die Flow-Linien per `useRamp` + `pathLength="1"`/`strokeDasharray="1 1"`/`strokeDashoffset={1-p}` (kein `getTotalLength`, kein Lib).
 - **Gemeinsamer Stil:** helle Karte (`bg-slate-50 … border`), SVG-Verläufe (`linearGradient`/`radialGradient`) + weicher Schatten (`feDropShadow`), Keramik/Edelstahl-Optik. Side/Top-Views teilen denselben viewBox (240×168) → gleich groß nebeneinander; Top-Inhalt via `translate/scale`-Wrapper zentriert (Animationslogik bleibt in 0..120-Koordinaten).
-- `brews`-Tabelle hat **kein RLS** (Absicht — Single-User-App ohne Auth)
 
 ## Typecheck: `npm run typecheck`, NICHT `tsc --noEmit`
 Das Root-`tsconfig.json` ist eine reine Solution-Datei (`"files": []` + `references`).
@@ -528,3 +528,60 @@ anzeigt, nimmt `formatRoast(fine, coarse)`**, und wer prüft, ob überhaupt eine
 ist, nimmt `hasRoast(fine, coarse)` — eine Prüfung nur auf `roast_level` versteckt einen
 Kaffee, der ausschließlich einen feinen Wert hat. `roastStorage.test.tsx` hält fest, dass
 zwischen Regler und Speicherung nichts rundet.
+
+
+## Login und Konten (2026-12-11)
+
+**Fotos — Storage-Regeln.** Vorher hatten beide Buckets KEINE Policy bei aktivem RLS:
+jeder Upload wurde abgelehnt, der Foto-Upload war für alle kaputt (0 Dateien in der DB).
+Migration `docs/migrations/2026-12-11-storage-policies.sql`: Lesen, Hochladen, Löschen nur
+im eigenen Ordner `{user_id}/…`, kein update-Recht (Upload mit eindeutigem Namen und
+`upsert: false`), 5 MB und JPEG/PNG/WebP/GIF als Bucket-Limit. Pfade und Limits stehen in
+`utils/photoStorage.ts`; `PhotoUpload.test.tsx` hält sie mit der Migration synchron.
+**Ausgeführt 2026-12-11** und in der DB nachgestellt: Upload in den eigenen Ordner geht,
+in einen fremden Ordner und ohne Anmeldung wird abgelehnt.
+Löschen geht über den VOLLEN Pfad aus der URL (`storagePathFromPublicUrl`) — das frühere
+`split('/').pop()` hätte mit Ordnern still die falsche Datei getroffen. Das alte Foto wird
+erst NACH erfolgreichem Upload entfernt.
+
+**Passwort-Reset.** `/forgot-password` → `resetPasswordForEmail` mit `redirectTo` auf
+`/reset-password`. Die Erfolgsmeldung ist absichtlich neutral (verrät nicht, ob ein Konto
+existiert). `/reset-password` erkennt einen gültigen Link an der **Session**, nicht an der
+URL: Supabase (implicit flow) liest das Token beim Start und leert `location.hash`.
+`lib/recoveryLink.ts` liest den Hash deshalb VOR `createClient` (Import als Erstes in
+`lib/supabase.ts`), und `RecoveryRedirect` schickt einen Reset-Link, der auf der falschen
+Seite landet, zum Formular — sonst wäre der Nutzer still eingeloggt, ohne je ein neues
+Passwort zu setzen.
+
+**E-Mail-Bestätigung.** `AuthForm` funktioniert mit „Confirm email“ an UND aus: ohne
+Session nach `signUp` erscheint „Check your inbox“ mit „Resend“, statt nach `/app` zu
+springen (wo `ProtectedRoute` kommentarlos zurück zum Login schickte). Login erkennt
+`email_not_confirmed`. Fehlercodes übersetzt `authErrorMessage` (`lib/authHelpers.ts`).
+
+**Was nur im Supabase-Dashboard geht:**
+- Authentication → URL Configuration: Site URL = Live-Domain; Redirect URLs müssen
+  `/reset-password` und `/app` der Live-Domain (und ggf. localhost) erlauben. Sonst landen
+  Links auf der Site URL. *Laut User eingerichtet 2026-12-11.*
+- **E-Mail-Versand:** der eingebaute Versand stellt seit 2024-09 **nur an Mitglieder des
+  Supabase-Teams** zu, höchstens **2 Mails/Stunde**. Für alle anderen schlagen Bestätigung
+  und Reset mit `email_address_not_authorized` fehl. Für echte Fremd-Nutzer braucht es
+  eigenen SMTP (Authentication → Emails → SMTP Settings). **Entschieden 2026-12-11: Fremde
+  sollen die App nutzen — eigener SMTP ist nötig, noch nicht eingerichtet.** Mit eigenem
+  SMTP gilt zunächst ein Limit von 30 Mails/Stunde (Authentication → Rate Limits).
+- „Confirm email“ erst einschalten, wenn der Versand an Fremde funktioniert — sonst kann
+  sich niemand außerhalb des Teams mehr registrieren. Bestehende Konten sind alle bestätigt
+  (2026-12-11: 2 Konten, 0 unbestätigt), es wird also niemand ausgesperrt.
+
+**Globaler Katalog (geplant, User 2026-12-11):** geteilt werden die Sorte und wie sie
+definiert ist, dazu Röster-Rezept (`rec_*`) und Fotos — das Röstdatum bleibt pro User,
+ebenso Shots, Brews und eigene Rezepte. Änderungsmodell beschlossen 2026-12-11: vor dem
+Anlegen Dubletten-Suche, Ersteller ändert nur solange er allein den Eintrag nutzt, sonst
+Meldung (Kategorie + Freitext) an den Admin, der übernimmt, „geprüft“ setzt und Dubletten
+zusammenführt. Dazu eine
+Röstgrad-Erkennung per Foto (Bohnen auf weißem Untergrund als Farbreferenz). Alles in
+`docs/BACKLOG.md`, „Offen — technisch“.
+
+**SMTP:** erst ein eigenes Gmail-Konto mit App-Passwort, eine eigene Domain später —
+das ist nur eine Einstellung in Supabase, kein Code. Ein geändertes Google-Passwort
+widerruft das App-Passwort, und der Mailversand bricht still ab.
+

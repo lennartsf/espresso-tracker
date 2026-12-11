@@ -9,15 +9,17 @@
 
 ---
 
-## Aktueller Stand (2026-12-05) — hier zuerst lesen
+## Aktueller Stand (2026-12-11) — hier zuerst lesen
 
 > Abgeglichen gegen Datenbank und Code, nicht gegen die Notizen darunter. Mehrere
 > Abschnitte trugen noch „Migration offen", obwohl die Spalten längst existierten.
 > **Diese Liste ist die Wahrheit; die Pakete darunter sind die Herleitung.**
 
 **Erledigt:** Pakete A, B, C (C1–C4), D, E (inkl. E2) und die Durchgänge
-2026-09-01 und 2026-09-03. **Alle Migrationen sind ausgeführt** — zuletzt
-`2026-09-03-nav-layout.sql` am 2026-12-05 (in der DB und über die REST-API geprüft).
+2026-09-01 und 2026-09-03. Login und Konten im Code (2026-12-11, siehe ganz unten).
+**Alle Migrationen sind ausgeführt** — zuletzt `2026-12-11-storage-policies.sql` am
+2026-12-11 (Regeln in der DB nachgestellt: eigener Ordner ja, fremder Ordner und ohne
+Anmeldung nein).
 
 ### Offen — braucht den User
 | # | Punkt | Aufwand |
@@ -26,14 +28,61 @@
 | 2 | **Esri-Kacheln der Röster-Karte am Gerät prüfen.** Aus der Entwicklungsumgebung nicht verifizierbar (Proxy sperrt Kachel-Hosts). Ersatz wäre eine Zeile (`TILES` in `RoasterMap.tsx`). | — |
 | 3 | *Optional:* alte `grind_hint`-Texte („2.5 on the Niche") von Hand in Mühle + Mahlgrad übertragen. Bewusst kein Automatismus. | — |
 | 4 | **Frage zu G:** Android als Testballon (25 $ einmalig) — ja oder nein? | — |
+| 5 | ~~**Storage-Migration freigeben**~~ — ✅ ausgeführt und geprüft 2026-12-11. Der Foto-Upload funktioniert, sobald der neue Code live ist. | — |
+| 6 | ~~**Supabase → URL Configuration**~~ — ✅ laut User erledigt 2026-12-11 (von hier aus nicht einsehbar). | — |
+| 7 | **Eigenen SMTP einrichten** — entschieden 2026-12-11: Fremde sollen die App nutzen können. Erst ein eigenes Gmail-Konto (App-Passwort, `smtp.gmail.com`, Port 587); eine eigene Domain lässt sich später im selben Formular nachziehen, ohne Code-Änderung. Supabase → Authentication → Emails → SMTP Settings. Ohne eigenen SMTP erreichen Bestätigungs- und Reset-Mails nur Mitglieder des Supabase-Teams (max. 2/Stunde). **Achtung:** ändert man das Passwort des Google-Kontos, widerruft Google alle App-Passwörter — der Versand bricht dann still ab, bis ein neues App-Passwort eingetragen ist. **Danach** „Confirm email" einschalten — und erst, wenn der neue Code live ist. | — |
 
 ### Offen — technisch
 | # | Punkt | Aufwand |
 |---|-------|---------|
-| 1 | **Auth-Rest — sicherheitsrelevant, weil Signups offen und „Confirm email" aus sind:** Passwort-Reset, E-Mail-Bestätigung, Storage-RLS + per-User-Pfade. Nichts davon gebaut (2026-12-05 im Code geprüft). Die aktuellen Storage-Policies sind **nicht** geprüft — vor dem Bau als Erstes ansehen. | M |
-| 2 | Geteilter Katalog-Split (Röster/Kaffees für alle Nutzer) | L |
+| 1 | ~~**Auth-Rest:** Passwort-Reset, E-Mail-Bestätigung, Storage-RLS + per-User-Pfade~~ — ✅ **im Code erledigt 2026-12-11.** Offen sind nur die Punkte 5–7 oben (Migration, Dashboard, Versand). | — |
+| 2 | **Globaler Katalog für Röstereien und Kaffees** (Vorgaben User 2026-12-11). **Global ist die Sorte und wie sie definiert ist** — Name, Rösterei, Herkunft, Arabica/Robusta-Anteil, Röstgrad, **Röster-Rezept (`rec_*`) und Fotos**. **Das Röstdatum wird NICHT geteilt**, es bleibt pro User (`roast_dates` trägt schon `user_id`). Ebenso privat bleiben Shots, Brews und eigene Rezepte (`coffee_recipes`). Noch offen: das Notizfeld (Vorschlag: privat, dort stehen seit A2 persönliche Mahlgrad-Notizen). **Wer was ändern darf, ist beschlossen** — siehe „Änderungsmodell" und „Meldefunktion" unten. **Abhängigkeit:** die Storage-Regeln erlauben heute nur den eigenen Ordner `{user_id}/…`; Katalogfotos brauchen eine eigene Regel. | L |
 | 3 | `components/dashboard/CorrelationScatter.tsx` löschen — toter Code seit dem Dashboard-Redesign, nur der eigene Test hängt dran. | XS |
 | 4 | Röster-Karte: Marker-Clustering (`react-leaflet-cluster`). Bei der heutigen Zahl an Röstereien kein echtes Problem. | S |
+| 5 | **Analyse für Mahlgrad / Dial-in verbessern** (User 2026-12-11). Umfang noch offen — vor dem Bau klären, *was* an Vorschlag und Analyse-Tab heute nicht reicht. Kandidaten aus den bisherigen Notizen: Bohnenalter (`roast_dates`), Dosis-Schwankung und Puck-Prep als Störgrößen; Yield-Zusammenhang „dunkel ⇒ eher 1:2" (gleiches Muster wie E2); bayessches Update mit Mühlen-Prior. Die drei Regeln unter „Dial-in-Algorithmus" in `CLAUDE.md` gelten weiter. | M–L |
+| 6 | Foto entfernen/ersetzen erst beim Speichern im Storage ausführen — heute sofort, bricht man das Formular ab, zeigt der Datensatz auf eine gelöschte Datei (`CoffeeManager.tsx`, `Roasters.tsx`). Vorbestehend, gefunden 2026-12-11. | S |
+| 7 | **Röstgrad-Erkennung per Foto** (User 2026-12-11, gehört zum globalen Katalog). Die App fordert auf, die Bohnen **auf weißem Untergrund** zu fotografieren bzw. so ein Foto hochzuladen — der Kontrast trennt Bohne und Hintergrund. **Ansatz vom User bestätigt:** der weiße Untergrund dient zugleich als Referenz für Weißabgleich und Belichtung, die das Handy automatisch verstellt — gemessen wird die Bohnenfarbe *relativ* zum Weiß, nicht absolut. Ergebnis ist ein Vorschlag für `roast_level_fine`, den der Nutzer bestätigt. Braucht Kalibrierung mit Bohnen bekannten Röstgrads; die Farbrampe in `utils/beanColor.ts` ist für die Darstellung gewählt, nicht an Fotos gemessen, und taugt höchstens als Startpunkt. | M–L |
+
+**Änderungsmodell für den globalen Katalog — beschlossen 2026-12-11** (Vorschlag unten vom User angenommen).
+Wunsch des Users: wer einen Eintrag anlegt, legt ihn fest; wenn jeder ändern und neu
+anlegen kann, entstehen Datenmüll und Dopplungen. Vergleich mit Food-Trackern:
+- *MyFitnessPal* macht genau das: ein öffentlich geteilter Eintrag ist danach gesperrt,
+  auch für den Ersteller. Korrigieren geht nur über „Report Food" oder einen neuen
+  Eintrag. Gerade daher kommen dort die vielen Dopplungen — der neue Eintrag ist der
+  einzige Weg, einen Fehler loszuwerden. Ein Häkchen markiert von MFP geprüfte Einträge.
+- *Cronometer* macht es umgekehrt: eigene Einträge sind privat; wer einen veröffentlichen
+  will, reicht ihn ein, das Team prüft und korrigiert. Sauber, aber langsam, und es
+  braucht jemanden, der prüft.
+
+Beschlossen: Anlegen darf jeder, aber vor dem Speichern sucht
+die App nach Ähnlichem (gleiche Rösterei, ähnlicher Name) und bietet den vorhandenen
+Eintrag an — das ist der eigentliche Hebel gegen Dopplungen. Der Ersteller darf ändern,
+solange nur er den Eintrag nutzt; sobald jemand anderes ihn verwendet, ist er gesperrt.
+Andere melden Korrekturen, der Admin (Owner) übernimmt sie, setzt ein „geprüft"-Zeichen
+und kann **Dopplungen zusammenführen** — das fehlt MFP. Zusammenführen heißt: alle
+Verweise (Shots, Brews, Röstdaten, eigene Rezepte aller Nutzer) auf den verbleibenden
+Eintrag umhängen.
+
+**Meldefunktion** (User 2026-12-11) — gehört zum Katalog dazu. Wer einen Fehler sieht,
+meldet ihn mit Begründung: **eine Kategorie zur Auswahl plus ein freies Textfeld**, damit
+auch Fälle ohne passende Kategorie gehen. Vorschlag für die Kategorien:
+- *Falsche Angabe* (Röstgrad, Herkunft, Röster-Rezept …) — dazu gleich die Korrektur
+  eintragen lassen: Feld und richtiger Wert. Dann übernimmt der Admin sie mit einem Klick,
+  statt sie aus einem Freitext abzuschreiben.
+- *Doppelter Eintrag* — dazu den anderen Eintrag auswählen; führt direkt zum Zusammenführen.
+- *Falsche Rösterei zugeordnet*
+- *Name oder Schreibweise falsch*
+- *Foto falsch oder unpassend*
+- *Gibt es nicht mehr / umbenannt*
+- *Spam oder unangemessen*
+- *Sonstiges* — hier ist das Textfeld Pflicht, bei den anderen freiwillig.
+
+Für den Bau zu klären: eigene Tabelle (Ziel Kaffee/Rösterei, Melder, Kategorie, Text,
+vorgeschlagene Änderung, Verweis auf Dublette, Status offen/übernommen/abgelehnt);
+eine Admin-Rolle, die alle Meldungen sieht — heute gibt es nur `auth.uid() = user_id`;
+eine Liste „Meldungen“ für den Admin; höchstens eine offene Meldung je Nutzer und Eintrag,
+damit niemand die Liste flutet. Ob der Melder erfährt, was aus seiner Meldung wurde, ist
+offen.
 
 ### Zurückgestellt (User 2026-09-01)
 - **F — Bluetooth-Waage:** Logik + Auto-Stopp gebaut und getestet; UI fehlt, Bookoo-UUIDs
@@ -41,8 +90,7 @@
 - **G — Native Apps:** wegen 99 $/Jahr für Apple. Siehe Frage 4 oben.
 
 ### Ideen, nicht beauftragt
-- Dial-in Stufe 3: Bohnenalter (`roast_dates`), Dosis-Schwankung, Puck-Prep als
-  Störgrößen; Yield-Zusammenhang „dunkel ⇒ eher 1:2" (gleiches Muster wie E2).
+- ~~Dial-in Stufe 3~~ — seit 2026-12-11 beauftragt, steht als Punkt 5 unter „Offen — technisch".
 - Dunkler Schein als Ersatz für die Glows in Light (C1b, Entscheidung b).
 
 ---
@@ -718,9 +766,9 @@ aber mit Kreditkarte und Kleingedrucktem.**
 | ⏸️ | **G** — Native Apps (3) | XL | Zurückgestellt (User 2026-09-01) |
 | ⏸️ | **F** — Bluetooth-Waage (6) | L | Zurückgestellt; auf dem iPhone erst *nach* G möglich |
 
-**Stand 2026-12-05:** die Pakete sind abgearbeitet. Als Nächstes empfohlen: der
-**Auth-Rest** (Passwort-Reset, E-Mail-Bestätigung, Storage-RLS) — als einziger
-offener Punkt sicherheitsrelevant. Details unter „Aktueller Stand" ganz oben.
+**Stand 2026-12-11:** die Pakete sind abgearbeitet, Login und Konten sind im Code.
+Als Nächstes: Storage-Migration und Dashboard-Einstellungen (braucht den User), danach
+die Dial-in-Verbesserung. Details unter „Aktueller Stand" ganz oben.
 
 ---
 
@@ -880,3 +928,45 @@ hätte denselben Effekt gehabt.
 **Lehre für die Doku:** „bis zur Migration greift der Standard" war eine Annahme,
 die nie gegen den Fehlerfall geprüft wurde. Bei Features, die von einer offenen
 Migration abhängen, den Fehlerpfad testen, nicht nur den Erfolgsfall.
+
+
+---
+
+## Durchgang 2026-12-11
+
+| # | Wunsch | Status |
+|---|--------|--------|
+| 1 | Analyse für Mahlgrad / Dial-in verbessern | 📝 aufgenommen (Offen — technisch, Punkt 5) |
+| 2 | Login und Konten | ✅ im Code, Migration ausgeführt, URL-Konfiguration erledigt — **SMTP offen** |
+| 3 | Vermerk globaler Katalog: Röstdatum privat; global sind Sorte, Röster-Rezept und Fotos; Röstgrad-Erkennung per Foto (Ansatz bestätigt) | 📝 aufgenommen (Offen — technisch, Punkte 2 und 7); Änderungsmodell beschlossen (Vorschlag angenommen), Meldefunktion mit Kategorien + Freitext aufgenommen |
+| 4 | SMTP | Gmail zuerst, eigene Domain später — vom User gewählt |
+
+### Ist-Stand vor dem Bau (gemessen, nur gelesen)
+- **Alle 12 Tabellen** in `public` haben RLS mit `auth.uid() = user_id`. Keine
+  brachliegenden permissiven Policies. Die alten Notizen „`brews`/`equipment_defaults`
+  ohne RLS" in `CLAUDE.md` waren überholt.
+- **Storage:** zwei öffentliche Buckets, RLS an, **keine einzige Policy** → jeder Upload
+  wurde abgelehnt. Der Foto-Upload war für alle kaputt; entsprechend 0 Dateien und 0
+  gesetzte `photo_url`. Nichts umzuziehen.
+- **Konten:** 2, beide bestätigt. „Confirm email" einzuschalten sperrt niemanden aus.
+- **E-Mail-Versand:** nur Supabases eingebauter Versand — stellt nur an Team-Mitglieder
+  zu, max. 2 Mails/Stunde.
+
+### Gebaut
+- **Fotos:** Upload nach `{user_id}/…`, Löschen über den vollen Pfad, altes Foto erst nach
+  erfolgreichem Upload entfernen, Typ-/Größenprüfung mit klarer Meldung. Migration mit
+  Policies je Nutzerordner und Bucket-Limits — ausgeführt 2026-12-11. Geprüft, indem in
+  einer zurückgerollten Transaktion ein angemeldeter Nutzer nachgestellt wurde: Upload in
+  den eigenen Ordner geht, in einen fremden Ordner und ohne Anmeldung wird abgelehnt.
+- **Passwort-Reset:** „Forgot password?" im Login, `/forgot-password`, `/reset-password`,
+  Umleitung für Reset-Links, die auf der falschen Seite landen.
+- **E-Mail-Bestätigung:** Registrierung zeigt „Check your inbox" + „Resend", Login erkennt
+  unbestätigte Adressen. Funktioniert mit „Confirm email" an und aus.
+- Tests: `PhotoUpload.test.tsx` (inkl. Abgleich App ↔ Migration), `authFlows.test.tsx`.
+
+### Nebenbefund, nicht behoben
+- **Foto entfernen/ersetzen wirkt sofort im Storage, gespeichert wird erst mit dem
+  Formular.** Bricht man das Bearbeiten danach ab, zeigt der Datensatz auf eine gelöschte
+  Datei. Vorher genauso; sauber wäre, erst beim Speichern zu löschen
+  (`CoffeeManager.tsx`, `Roasters.tsx`). Aufwand S.
+

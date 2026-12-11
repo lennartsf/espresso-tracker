@@ -1,3 +1,5 @@
+// Muss vor createClient ausgewertet werden — der Client leert location.hash.
+import './recoveryLink'
 import { createClient } from '@supabase/supabase-js'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string
