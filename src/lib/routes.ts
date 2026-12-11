@@ -8,6 +8,10 @@ export const ROUTES = {
   try: '/try',
   login: '/login',
   signup: '/signup',
+  forgotPassword: '/forgot-password',
+  // Ziel des Links in der Reset-Mail. Muss in Supabase unter Redirect URLs
+  // freigegeben sein (siehe authRedirectUrl in lib/authHelpers.ts).
+  resetPassword: '/reset-password',
 
   // App (eingeloggter Bereich — Auth folgt Phase 2)
   app: '/app',

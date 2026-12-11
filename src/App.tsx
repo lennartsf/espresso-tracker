@@ -5,9 +5,12 @@ import { Landing } from './marketing/Landing'
 import { Try } from './marketing/Try'
 import { Login } from './marketing/auth/Login'
 import { Signup } from './marketing/auth/Signup'
+import { ForgotPassword } from './marketing/auth/ForgotPassword'
+import { ResetPassword } from './marketing/auth/ResetPassword'
 import { AuthProvider } from './lib/AuthContext'
 import { ThemeProvider } from './lib/ThemeContext'
 import { ProtectedRoute } from './components/ProtectedRoute'
+import { RecoveryRedirect } from './components/RecoveryRedirect'
 import { Dashboard } from './pages/Dashboard'
 import { NewShot } from './pages/NewShot'
 import { ShotHistory } from './pages/ShotHistory'
@@ -34,6 +37,7 @@ export default function App() {
       <ThemeProvider>
       <AuthProvider>
       <BrowserRouter>
+        <RecoveryRedirect />
         <Routes>
           {/* Öffentliche Website (Dark Premium) */}
           <Route element={<MarketingLayout />}>
@@ -41,6 +45,8 @@ export default function App() {
             <Route path="try" element={<Try />} />
             <Route path="login" element={<Login />} />
             <Route path="signup" element={<Signup />} />
+            <Route path="forgot-password" element={<ForgotPassword />} />
+            <Route path="reset-password" element={<ResetPassword />} />
           </Route>
 
           {/* App (Tracker) — alles unter /app/*, hinter Login */}
